@@ -1,0 +1,89 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  background: #ffffff;
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.stage {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  background: #ffffff;
+  overflow: hidden;
+  touch-action: none;
+}
+
+.trail-photo {
+  position: fixed;
+  left: 0;
+  top: 0;
+  max-width: min(260px, 32vw);
+  max-height: min(320px, 42vh);
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  border-radius: 4px;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.14);
+  pointer-events: none;
+  opacity: 0;
+  transform: translate(calc(var(--x) - 50%), calc(var(--y) - 50%))
+    scale(0.68)
+    rotate(var(--rot));
+  transform-origin: center center;
+  transition:
+    opacity 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.52s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform, opacity;
+}
+
+.trail-photo.is-visible {
+  opacity: 1;
+  transform: translate(
+      calc(var(--x) + var(--dx) - 50%),
+      calc(var(--y) + var(--dy) - 50%)
+    )
+    scale(1)
+    rotate(var(--rot));
+}
+
+.trail-photo.is-leaving {
+  opacity: 0;
+  transform: translate(
+      calc(var(--x) + var(--dx) - 50%),
+      calc(var(--y) + var(--dy) - 50% + 12px)
+    )
+    scale(0.9)
+    rotate(var(--rot));
+  transition:
+    opacity 0.65s ease,
+    transform 0.65s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .trail-photo {
+    transform: translate(calc(var(--x) - 50%), calc(var(--y) - 50%)) scale(1);
+    transition: opacity 0.25s ease;
+  }
+
+  .trail-photo.is-visible {
+    transform: translate(calc(var(--x) - 50%), calc(var(--y) - 50%)) scale(1);
+  }
+
+  .trail-photo.is-leaving {
+    transform: translate(calc(var(--x) - 50%), calc(var(--y) - 50%)) scale(1);
+    transition: opacity 0.45s ease;
+  }
+}
