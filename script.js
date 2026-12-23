@@ -1,17 +1,15 @@
 (() => {
   // Coloque aqui os caminhos das fotos que estão na pasta "fotos/"
   const FOTOS = [
-    "fotos/0DDA4B25-6AFF-416D-ACA7-CD9C191B6B28.JPG",
-    "fotos/660062db-14dc-478c-aef1-0831e6820c5a(1).JPG",
-    "fotos/660062db-14dc-478c-aef1-0831e6820c5a.JPG",
-    "fotos/6a98ce18-d3fe-444c-914e-0bf4341629d8.JPG",
-    "fotos/c7ef923a-b5a7-42c0-b2d5-2a547d9941cc(1).JPG",
-    "fotos/c7ef923a-b5a7-42c0-b2d5-2a547d9941cc.JPG",
-    "fotos/cb2de3fe-e50c-4900-8066-98770ad22253.JPG",
-    "fotos/D55A73F7-AED3-46D0-A53F-517F94AB03FA(1).JPG",
-    "fotos/D55A73F7-AED3-46D0-A53F-517F94AB03FA.JPG",
-    "fotos/IMG_3900.PNG",
-    "fotos/IMG_3906.PNG",
+    "fotos/web/0DDA4B25-6AFF-416D-ACA7-CD9C191B6B28.jpg",
+    "fotos/web/660062db-14dc-478c-aef1-0831e6820c5a(1).jpg",
+    "fotos/web/660062db-14dc-478c-aef1-0831e6820c5a.jpg",
+    "fotos/web/6a98ce18-d3fe-444c-914e-0bf4341629d8.jpg",
+    "fotos/web/c7ef923a-b5a7-42c0-b2d5-2a547d9941cc(1).jpg",
+    "fotos/web/c7ef923a-b5a7-42c0-b2d5-2a547d9941cc.jpg",
+    "fotos/web/cb2de3fe-e50c-4900-8066-98770ad22253.jpg",
+    "fotos/web/D55A73F7-AED3-46D0-A53F-517F94AB03FA(1).jpg",
+    "fotos/web/D55A73F7-AED3-46D0-A53F-517F94AB03FA.jpg",
     "fotos/web/IMG_0005.jpg",
     "fotos/web/IMG_0353(1).jpg",
     "fotos/web/IMG_0353.jpg",
@@ -158,22 +156,27 @@
     "fotos/web/IMG_3842.jpg",
     "fotos/web/IMG_3887.jpg",
     "fotos/web/IMG_3891.jpg",
+    "fotos/web/IMG_3900.png",
     "fotos/web/IMG_3903.jpg",
+    "fotos/web/IMG_3906.png",
   ];
 
-  const SPAWN_DISTANCE = 95;
+  const IS_MOBILE =
+    window.matchMedia("(pointer: coarse)").matches || window.innerWidth <= 768;
+
+  const SPAWN_DISTANCE = IS_MOBILE ? 72 : 95;
   const VISIBLE_MS = 1150;
   const FADE_MS = 650;
-  const MAX_VISIBLE = 28;
-  const MAX_STACKED = 300;
+  const MAX_VISIBLE = IS_MOBILE ? 16 : 28;
+  const MAX_STACKED = IS_MOBILE ? 120 : 300;
   const MAX_ROTATION_DEG = 9;
-  const MAX_DRIFT_PX = 34;
+  const MAX_DRIFT_PX = IS_MOBILE ? 24 : 34;
 
   const stage = document.getElementById("stage");
 
   let shuffleBag = [];
   let lastPicked = null;
-  let zIndex = 1;
+  let zIndex = 2;
   let lastX = null;
   let lastY = null;
   let keepPhotos = false;
@@ -211,8 +214,8 @@
   }
 
   function preloadPhotos(urls) {
-    const queue = urls.slice();
-    const workers = Math.min(4, queue.length);
+    const queue = shuffle(urls);
+    const workers = Math.min(IS_MOBILE ? 2 : 4, queue.length);
 
     function next() {
       const url = queue.shift();
@@ -234,6 +237,7 @@
     if (entry.removed) return;
     entry.removed = true;
     clearTimeout(entry.hideTimer);
+    clearTimeout(entry.settleTimer);
     clearTimeout(entry.removeTimer);
     const index = activePhotos.indexOf(entry);
     if (index !== -1) activePhotos.splice(index, 1);
@@ -244,7 +248,8 @@
     if (entry.leaving || entry.removed) return;
     entry.leaving = true;
     clearTimeout(entry.hideTimer);
-    entry.el.classList.remove("is-visible");
+    clearTimeout(entry.settleTimer);
+    entry.el.classList.remove("is-visible", "is-settled");
     entry.el.classList.add("is-leaving");
     entry.removeTimer = setTimeout(() => removePhoto(entry), FADE_MS + 40);
   }
@@ -297,6 +302,7 @@
       leaving: false,
       removed: false,
       hideTimer: null,
+      settleTimer: null,
       removeTimer: null,
     };
 
@@ -309,6 +315,11 @@
         requestAnimationFrame(() => {
           if (!entry.removed && !entry.leaving) {
             img.classList.add("is-visible");
+            entry.settleTimer = setTimeout(() => {
+              if (!entry.removed && !entry.leaving) {
+                img.classList.add("is-settled");
+              }
+            }, 540);
           }
         });
       });
@@ -317,10 +328,18 @@
       }
     };
 
+    const decodeAndReveal = () => {
+      if (typeof img.decode === "function") {
+        img.decode().catch(() => {}).then(reveal);
+      } else {
+        reveal();
+      }
+    };
+
     if (img.complete && img.naturalWidth > 0) {
-      reveal();
+      decodeAndReveal();
     } else {
-      img.addEventListener("load", reveal, { once: true });
+      img.addEventListener("load", decodeAndReveal, { once: true });
       img.addEventListener("error", () => removePhoto(entry), { once: true });
     }
   }
@@ -368,6 +387,111 @@
     }
   }
 
+  function setupBackgroundMusic() {
+    const SONG_PATH = encodeURI(
+      "song/Justin Bieber - Mistletoe (Official Music Video).mp3"
+    );
+    const audio = new Audio(SONG_PATH);
+    audio.loop = true;
+    audio.preload = "auto";
+
+    const unlockEvents = ["pointerdown", "keydown", "touchstart"];
+
+    const removeUnlockListeners = () => {
+      for (const evt of unlockEvents) {
+        window.removeEventListener(evt, tryPlay);
+      }
+    };
+
+    const tryPlay = () => {
+      const playPromise = audio.play();
+      if (playPromise && typeof playPromise.then === "function") {
+        playPromise
+          .then(removeUnlockListeners)
+          .catch(() => {
+            // Browser blocked autoplay; will retry on the next user gesture.
+          });
+      }
+    };
+
+    for (const evt of unlockEvents) {
+      window.addEventListener(evt, tryPlay, { passive: true });
+    }
+
+    tryPlay();
+  }
+
+  function setupSnow() {
+    const canvas = document.getElementById("snow");
+    if (!canvas) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+
+    const FLAKE_COUNT = IS_MOBILE ? 32 : 65;
+    let width = window.innerWidth;
+    let height = window.innerHeight;
+    let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+    function resize() {
+      width = window.innerWidth;
+      height = window.innerHeight;
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.floor(width * dpr);
+      canvas.height = Math.floor(height * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    function createFlake(randomY = false) {
+      return {
+        x: Math.random() * width,
+        y: randomY ? Math.random() * height : -10 - Math.random() * 40,
+        r: 1.4 + Math.random() * 2.4,
+        vy: 28 + Math.random() * 46,
+        swayAmp: 10 + Math.random() * 18,
+        swaySpeed: 0.6 + Math.random() * 1.1,
+        phase: Math.random() * Math.PI * 2,
+        alpha: 0.32 + Math.random() * 0.42,
+      };
+    }
+
+    resize();
+    const flakes = Array.from({ length: FLAKE_COUNT }, () => createFlake(true));
+
+    let lastTime = performance.now();
+
+    function tick(now) {
+      const dt = Math.min((now - lastTime) / 1000, 0.05);
+      lastTime = now;
+      const t = now / 1000;
+
+      ctx.clearRect(0, 0, width, height);
+
+      for (let i = 0; i < flakes.length; i += 1) {
+        const flake = flakes[i];
+        flake.y += flake.vy * dt;
+        const drawX =
+          flake.x + Math.sin(t * flake.swaySpeed + flake.phase) * flake.swayAmp;
+
+        if (flake.y - flake.r > height) {
+          flakes[i] = createFlake(false);
+          continue;
+        }
+
+        ctx.beginPath();
+        ctx.arc(drawX, flake.y, flake.r, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(165, 198, 228, ${flake.alpha})`;
+        ctx.fill();
+      }
+
+      requestAnimationFrame(tick);
+    }
+
+    window.addEventListener("resize", resize);
+    requestAnimationFrame(tick);
+  }
+
   function resetPointerPosition() {
     lastX = null;
     lastY = null;
@@ -377,8 +501,42 @@
     preloadPhotos(FOTOS);
   }
 
-  window.addEventListener("dblclick", toggleKeepMode);
+  setupBackgroundMusic();
+  setupSnow();
+
+  let lastToggleAt = 0;
+  function handleToggleKeepMode() {
+    const now = performance.now();
+    if (now - lastToggleAt < 350) return;
+    lastToggleAt = now;
+    toggleKeepMode();
+  }
+
+  let lastTapTime = 0;
+  let lastTapX = 0;
+  let lastTapY = 0;
+
+  function handleTouchEnd(event) {
+    if (event.changedTouches.length !== 1) return;
+    const touch = event.changedTouches[0];
+    const now = performance.now();
+    const dist = Math.hypot(touch.clientX - lastTapX, touch.clientY - lastTapY);
+
+    if (now - lastTapTime < 300 && dist < 30) {
+      lastTapTime = 0;
+      handleToggleKeepMode();
+    } else {
+      lastTapTime = now;
+      lastTapX = touch.clientX;
+      lastTapY = touch.clientY;
+    }
+  }
+
+  window.addEventListener("dblclick", handleToggleKeepMode);
+  window.addEventListener("touchend", handleTouchEnd, { passive: true });
   window.addEventListener("pointermove", handlePointerMove, { passive: true });
+  window.addEventListener("pointerup", resetPointerPosition);
+  window.addEventListener("pointercancel", resetPointerPosition);
   window.addEventListener("pointerleave", resetPointerPosition);
   window.addEventListener("blur", resetPointerPosition);
 })();

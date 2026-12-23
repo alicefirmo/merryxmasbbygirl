@@ -21,9 +21,52 @@ body {
   inset: 0;
   width: 100vw;
   height: 100vh;
-  background: #ffffff;
+  background: transparent;
   overflow: hidden;
   touch-action: none;
+  z-index: 2;
+}
+
+.snow {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  pointer-events: none;
+  z-index: 999999;
+}
+
+.center-gif {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  max-width: min(320px, 65vw);
+  max-height: min(320px, 45vh);
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.bottom-gifs {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 12px;
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  gap: clamp(16px, 4vw, 48px);
+  pointer-events: none;
+  z-index: 1;
+}
+
+.bottom-gifs img {
+  height: clamp(64px, 11vh, 110px);
+  width: auto;
+  object-fit: contain;
 }
 
 .trail-photo {
@@ -36,10 +79,13 @@ body {
   height: auto;
   object-fit: contain;
   border-radius: 4px;
-  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.14);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.12);
   pointer-events: none;
   opacity: 0;
-  transform: translate(calc(var(--x) - 50%), calc(var(--y) - 50%))
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  contain: layout style;
+  transform: translate3d(calc(var(--x) - 50%), calc(var(--y) - 50%), 0)
     scale(0.68)
     rotate(var(--rot));
   transform-origin: center center;
@@ -51,25 +97,40 @@ body {
 
 .trail-photo.is-visible {
   opacity: 1;
-  transform: translate(
+  transform: translate3d(
       calc(var(--x) + var(--dx) - 50%),
-      calc(var(--y) + var(--dy) - 50%)
+      calc(var(--y) + var(--dy) - 50%),
+      0
     )
     scale(1)
     rotate(var(--rot));
 }
 
+.trail-photo.is-settled {
+  will-change: auto;
+}
+
 .trail-photo.is-leaving {
   opacity: 0;
-  transform: translate(
+  will-change: transform, opacity;
+  transform: translate3d(
       calc(var(--x) + var(--dx) - 50%),
-      calc(var(--y) + var(--dy) - 50% + 12px)
+      calc(var(--y) + var(--dy) - 50% + 12px),
+      0
     )
     scale(0.9)
     rotate(var(--rot));
   transition:
     opacity 0.65s ease,
     transform 0.65s ease;
+}
+
+@media (max-width: 768px) {
+  .trail-photo {
+    max-width: min(200px, 44vw);
+    max-height: min(250px, 34vh);
+    box-shadow: 0 6px 14px rgba(0, 0, 0, 0.11);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
